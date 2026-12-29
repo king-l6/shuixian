@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>水线</title>
+  <style>
+    :root {
+      --ink: #efe6d8;
+      --dim: #b7b0a4;
+      --amber: #e2a15a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0d0e; color: var(--ink); font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", sans-serif; touch-action: none; overscroll-behavior: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #boot {
+      position: fixed; inset: 0; z-index: 5;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      padding: 7vh 7vw 8vh;
+      background: linear-gradient(180deg, rgba(8,10,12,0) 0%, rgba(8,10,12,0.08) 42%, rgba(8,10,12,0.78) 100%);
+      cursor: pointer;
+    }
+    #boot h1 {
+      font-weight: 500; letter-spacing: 0.42em; font-size: clamp(42px, 8vw, 92px);
+      line-height: 0.9; text-shadow: 0 8px 40px rgba(0,0,0,0.45);
+    }
+    #boot p { margin-top: 18px; max-width: 28em; color: var(--dim); font-size: 15px; line-height: 1.7; }
+    #boot .go { margin-top: 28px; color: var(--amber); letter-spacing: 0.18em; font-size: 13px; }
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 3; opacity: 0; transition: opacity 0.8s; }
+    #hud.on { opacity: 1; }
+    #topbar {
+      position: absolute; top: 22px; left: 28px; right: 28px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      text-shadow: 0 1px 8px rgba(0,0,0,0.7);
+    }
+    .k { color: var(--dim); font-size: 11px; letter-spacing: 0.16em; }
+    .v { font-variant-numeric: tabular-nums; font-size: 28px; letter-spacing: 0.04em; margin-top: 2px; }
+    #tideFill, #oxy {
+      width: 180px; height: 3px; margin-top: 10px; background: rgba(255,255,255,0.16); position: relative;
+    }
+    #oxy { margin-left: auto; }
+    #tideFill i, #oxy i { position: absolute; inset: 0 auto 0 0; width: 40%; background: var(--amber); }
+    #oxy i { width: 100%; background: #8fd0c8; }
+    #oxyWrap { text-align: right; }
+    #goal {
+      position: absolute; left: 28px; bottom: 28px;
+      color: rgba(239,230,216,0.78); font-size: 13px; letter-spacing: 0.08em;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.7);
+    }
+    #subs {
+      position: absolute; left: 50%; bottom: 12vh; transform: translateX(-50%);
+      width: min(720px, 86vw); text-align: center;
+      font-size: 18px; line-height: 1.55; letter-spacing: 0.04em;
+      text-shadow: 0 2px 16px rgba(0,0,0,0.85);
+      min-height: 3em;
+    }
+    #prompt {
+      position: absolute; left: 50%; bottom: 24vh; transform: translateX(-50%);
+      color: var(--amber); letter-spacing: 0.14em; font-size: 13px;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.8);
+    }
+    #cross {
+      position: absolute; left: 50%; top: 50%; width: 8px; height: 8px;
+      margin: -4px 0 0 -4px; border: 1px solid rgba(239,230,216,0.5); border-radius: 50%;
+    }
+    #end {
+      position: fixed; inset: 0; z-index: 6; display: none;
+      align-items: flex-end; padding: 8vh 7vw;
+      background: linear-gradient(180deg, rgba(7,9,11,0.1), rgba(7,9,11,0.86));
+    }
+    #end.show { display: flex; }
+    #end h2 { font-weight: 500; font-size: clamp(28px, 5vw, 52px); letter-spacing: 0.12em; }
+    #end p { margin-top: 14px; color: var(--dim); max-width: 32em; line-height: 1.7; }
+    #end button {
+      margin-top: 22px; pointer-events: auto; cursor: pointer;
+      background: transparent; color: var(--amber); border: 1px solid rgba(226,161,90,0.5);
+      padding: 10px 16px; letter-spacing: 0.16em; font: inherit;
+    }
+    #hurt {
+      position: fixed; inset: 0; pointer-events: none; z-index: 2;
+      box-shadow: inset 0 0 120px rgba(90, 10, 8, 0);
+    }
+    #err {
+      display: none; position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 9;
+      background: #2a1210; color: #f0d2c8; padding: 12px 14px; font: 13px/1.5 ui-monospace, monospace;
+    }
+    #touch {
+      display: none; position: fixed; inset: 0; z-index: 4; pointer-events: none;
+    }
+    #touch.on { display: block; }
+    #stick {
+      pointer-events: auto; position: absolute; left: 22px; bottom: 28px;
+      width: 128px; height: 128px; border-radius: 50%;
+      border: 1px solid rgba(239,230,216,0.28); background: rgba(8,10,12,0.28);
+    }
+    #knob {
+      position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px;
+      border-radius: 50%; background: rgba(226,161,90,0.72);
+    }
+    #acts {
+      pointer-events: none; position: absolute; right: 16px; bottom: 28px;
+      display: flex; flex-direction: column; gap: 10px; align-items: flex-end;
+    }
+    #acts button {
+      pointer-events: auto; min-width: 72px; height: 44px; padding: 0 12px;
+      border-radius: 22px; border: 1px solid rgba(226,161,90,0.55);
+      background: rgba(8,10,12,0.45); color: #efe6d8; font: inherit; letter-spacing: 0.08em;
+    }
+    #acts button:active { background: rgba(226,161,90,0.35); }
+    @media (pointer: coarse) {
+      #goal { bottom: 168px; }
+      #subs { bottom: 18vh; }
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="boot">
+    <h1>水线</h1>
+    <p>每天黄昏，海退下去。城露出来四十分钟。你是退潮向导。这一次，有人还在水下面。</p>
+    <div class="go" id="hint">点击进入 · 左边移动，右边转视角</div>
+  </div>
+  <div id="hud">
+    <div id="topbar">
+      <div>
+        <div class="k">开市剩余</div>
+        <div class="v" id="clock">40:00</div>
+        <div id="tideFill"><i id="tideBar"></i></div>
+      </div>
+      <div id="oxyWrap">
+        <div class="k">气</div>
+        <div class="v" id="oxyText">满</div>
+        <div id="oxy"><i id="oxyBar"></i></div>
+      </div>
+    </div>
+    <div id="cross"></div>
+    <div id="prompt"></div>
+    <div id="subs"></div>
+    <div id="goal">把公寓里的人带回防波堤</div>
+  </div>
+  <div id="touch">
+    <div id="stick"><div id="knob"></div></div>
+    <div id="acts">
+      <button type="button" data-act="flash">手电</button>
+      <button type="button" data-act="jump">上浮</button>
+      <button type="button" data-act="dive">下潜</button>
+      <button type="button" data-act="use">带人</button>
+    </div>
+  </div>
+  <div id="hurt"></div>
+  <div id="end">
+    <div>
+      <h2 id="endTitle"></h2>
+      <p id="endText"></p>
+      <button id="again">再等一次退潮</button>
+    </div>
+  </div>
+  <div id="err"></div>
+  <script>
+    window.addEventListener("error", (e) => {
+      const el = document.getElementById("err");
+      el.style.display = "block";
+      el.textContent = e.message || "error";
+    });
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
