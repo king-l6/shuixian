@@ -23,18 +23,18 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.28;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#c46a45");
-scene.fog = new THREE.FogExp2("#6a4638", 0.009);
+scene.background = new THREE.Color("#8a4634");
+scene.fog = new THREE.FogExp2("#5a3a32", 0.011);
 
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.08, 320);
 
-scene.add(new THREE.HemisphereLight("#f0d2b4", "#1c2a2c", 1.05));
-const sun = new THREE.DirectionalLight("#ffc090", 2.8);
+scene.add(new THREE.HemisphereLight("#f0d2b4", "#2a3432", 1.15));
+const sun = new THREE.DirectionalLight("#ffc090", 3.4);
 sun.position.set(-36, 18, 22);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -104,13 +104,22 @@ function facadeMap(base, litChance) {
     const rows = 6;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        const x = 18 + c * 58;
-        const y = 16 + r * 40;
+        const x = 16 + c * 60;
+        const y = 14 + r * 40;
         const on = Math.random() < litChance;
-        g.fillStyle = on ? "#f0c27a" : "#1a2428";
-        g.fillRect(x, y, 28, 22);
-        g.fillStyle = "rgba(255,255,255,0.08)";
-        g.fillRect(x, y, 28, 3);
+        g.fillStyle = "#2a2420";
+        g.fillRect(x - 3, y - 3, 36, 30);
+        g.fillStyle = on ? "#e7b56a" : "#12181c";
+        g.fillRect(x, y, 30, 22);
+        if (on) {
+          g.fillStyle = "rgba(255, 230, 180, 0.35)";
+          g.fillRect(x + 2, y + 2, 10, 8);
+        }
+        g.fillStyle = "rgba(20,16,14,0.55)";
+        g.fillRect(x + 14, y, 2, 22);
+        g.fillRect(x, y + 10, 30, 2);
+        g.fillStyle = "#3a332c";
+        g.fillRect(x - 4, y + 22, 38, 4);
       }
     }
     // tide stain
@@ -123,8 +132,25 @@ function facadeMap(base, litChance) {
   }, 256, 256, 1);
 }
 
-const matPier = new THREE.MeshStandardMaterial({ map: concreteMap, color: "#c8c0b4", roughness: 0.42, metalness: 0.08 });
-const matStreet = new THREE.MeshStandardMaterial({ map: asphaltMap, color: "#9aa09c", roughness: 0.32, metalness: 0.12 });
+const pierMap = canvasTex((g, w, h) => {
+  g.fillStyle = "#9a9084";
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++) {
+    const v = 120 + Math.random() * 40;
+    g.fillStyle = `rgba(${v},${v - 8},${v - 16},${0.08 + Math.random() * 0.1})`;
+    g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 1 + Math.random() * 2);
+  }
+  g.strokeStyle = "rgba(40,34,28,0.18)";
+  for (let i = 0; i < 6; i++) {
+    g.beginPath();
+    g.moveTo(Math.random() * w, 0);
+    g.lineTo(Math.random() * w, h);
+    g.stroke();
+  }
+}, 256, 256, 1);
+pierMap.repeat.set(3, 2);
+const matPier = new THREE.MeshStandardMaterial({ map: pierMap, color: "#cfc6ba", roughness: 0.38, metalness: 0.1 });
+const matStreet = new THREE.MeshStandardMaterial({ map: asphaltMap, color: "#6d7572", roughness: 0.18, metalness: 0.35 });
 const matWall = new THREE.MeshStandardMaterial({ color: "#5c564e", roughness: 0.82, metalness: 0.04 });
 const matRust = new THREE.MeshStandardMaterial({ color: "#6a4030", roughness: 0.55, metalness: 0.3 });
 const matLit = new THREE.MeshStandardMaterial({ color: "#f0c27a", emissive: "#e2a15a", emissiveIntensity: 1.8, roughness: 0.4 });
@@ -146,9 +172,9 @@ const sky = new THREE.Mesh(
     depthWrite: false,
     fog: false,
     uniforms: {
-      top: { value: new THREE.Color("#243044") },
-      mid: { value: new THREE.Color("#d4784e") },
-      bot: { value: new THREE.Color("#3a2a24") },
+      top: { value: new THREE.Color("#1a2433") },
+      mid: { value: new THREE.Color("#b86442") },
+      bot: { value: new THREE.Color("#2a221e") },
     },
     vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `
@@ -174,9 +200,28 @@ concreteMap.repeat.set(3, 2);
 
 // pier and sea wall
 box(20, 0.45, 14, matPier, 0, 7.8, 28.5);
+const wet = new THREE.Mesh(
+  new THREE.PlaneGeometry(18, 12),
+  new THREE.MeshStandardMaterial({ color: "#8aa0a2", roughness: 0.12, metalness: 0.45, transparent: true, opacity: 0.18 })
+);
+wet.rotation.x = -Math.PI / 2;
+wet.position.set(0, 8.04, 28.2);
+scene.add(wet);
 box(20, 8.2, 0.7, matWall, 0, 4.0, 21.6);
-box(0.35, 1.1, 14, matRust, -9.8, 8.5, 28.5);
-box(0.35, 1.1, 14, matRust, 9.8, 8.5, 28.5);
+for (let i = -4; i <= 4; i++) {
+  box(0.12, 8.0, 0.08, matRust, i * 2.2, 4.0, 21.98);
+}
+box(20, 0.12, 0.16, matRust, 0, 7.7, 22.02);
+box(0.45, 0.7, 0.45, matRust, -6.5, 8.4, 26.5);
+box(0.45, 0.7, 0.45, matRust, 6.5, 8.4, 26.5);
+box(1.2, 0.7, 0.8, matWall, -7.2, 8.4, 31.2);
+box(0.08, 0.06, 14, matRust, -9.8, 9.15, 28.5);
+box(0.08, 0.06, 14, matRust, 9.8, 9.15, 28.5);
+for (let i = 0; i < 8; i++) {
+  const z = 22.4 + i * 1.7;
+  box(0.06, 1.05, 0.06, matRust, -9.8, 8.6, z);
+  box(0.06, 1.05, 0.06, matRust, 9.8, 8.6, z);
+}
 
 const ramp = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.28, 12.5), matPier);
 ramp.position.set(0, 3.85, 16.4);
@@ -205,8 +250,43 @@ function building(x, z, w, d, h, face) {
   m.castShadow = true;
   m.receiveShadow = true;
   scene.add(m);
-  // roof lip
-  box(w + 0.3, 0.25, d + 0.3, matWall, x, h + 0.1, z);
+  // roof lip and a few ledges so the block is not a flat sticker
+  box(w + 0.35, 0.22, d + 0.35, matWall, x, h + 0.08, z);
+  box(w + 0.15, 0.55, d + 0.15, matWall, x, h + 0.4, z);
+  const faceX = x + face * (w / 2 + 0.04);
+  for (let floor = 1; floor < Math.floor(h / 2.4); floor++) {
+    const ledge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, d * 0.86), matPier);
+    ledge.position.set(faceX, floor * 2.35, z);
+    ledge.castShadow = true;
+    scene.add(ledge);
+  }
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, h * 0.9, 6), matRust);
+  pipe.position.set(x + face * (w / 2 + 0.08), h * 0.45, z + d * 0.32);
+  scene.add(pipe);
+  const frameMat = new THREE.MeshStandardMaterial({ color: "#2c2622", roughness: 0.7 });
+  const glassOn = new THREE.MeshStandardMaterial({ color: "#f0c27a", emissive: "#c9843a", emissiveIntensity: 1.4, roughness: 0.35 });
+  const glassOff = new THREE.MeshStandardMaterial({ color: "#152026", roughness: 0.2, metalness: 0.4 });
+  const cols = 3;
+  const rows = Math.max(3, Math.floor(h / 2.6));
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const wz = z - d * 0.32 + c * (d * 0.32);
+      const wy = 1.6 + r * ((h - 2.4) / rows);
+      const lit = ((r * 3 + c + Math.round(x)) % 5) !== 0;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.15, 0.85), frameMat);
+      frame.position.set(faceX + face * 0.02, wy, wz);
+      scene.add(frame);
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.95), lit ? glassOn : glassOff);
+      glass.position.set(faceX + face * 0.07, wy, wz);
+      glass.rotation.y = face > 0 ? Math.PI / 2 : -Math.PI / 2;
+      scene.add(glass);
+      if (r > 0 && c === 1) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.04, 1.1), matRust);
+        rail.position.set(faceX + face * 0.22, wy - 0.55, wz);
+        scene.add(rail);
+      }
+    }
+  }
   solid(x - w / 2, x + w / 2, z - d / 2, z + d / 2, h);
 }
 
@@ -219,7 +299,13 @@ building(13.6, -22, 9.2, 14, 17, -1);
 // far skyline
 for (let i = 0; i < 8; i++) {
   const h = 10 + (i % 4) * 4;
-  box(6, h, 6, matWall, -22 + i * 6.2, h / 2, -46);
+  const map = facadeMap(i % 2 ? "#4e463f" : "#5a5048", 0.18);
+  const face = new THREE.MeshStandardMaterial({ map, roughness: 0.78, metalness: 0.04 });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(6, h, 6), [matWall, matWall, matWall, matWall, face, matWall]);
+  m.position.set(-22 + i * 6.2, h / 2, -46);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  scene.add(m);
 }
 
 // rescue apartment, door faces the pier (+z)
@@ -318,8 +404,9 @@ const water = new THREE.Mesh(
       varying float vWave;
       void main(){
         vec3 p = position;
-        float w = sin(p.x * 0.15 + uTime * 0.8) * 0.07 + sin(p.y * 0.21 - uTime * 1.05) * 0.05;
-        w += sin((p.x + p.y) * 0.07 + uTime * 0.4) * 0.04;
+        float w = sin(p.x * 0.055 + uTime * 0.55) * 0.55 + sin(p.y * 0.09 - uTime * 0.8) * 0.32;
+        w += sin((p.x * 0.25 + p.y) * 0.05 + uTime * 0.32) * 0.22;
+        w += sin(p.x * 0.3 - p.y * 0.2 + uTime * 1.1) * 0.1;
         p.z += w;
         vWave = w;
         vec4 wp = modelMatrix * vec4(p, 1.0);
@@ -332,16 +419,24 @@ const water = new THREE.Mesh(
       varying float vWave;
       void main(){
         vec3 view = normalize(cameraPosition - vW);
-        float fres = pow(1.0 - max(dot(view, vec3(0.0, 1.0, 0.0)), 0.0), 2.2);
-        vec3 deep = vec3(0.03, 0.12, 0.14);
-        vec3 shallow = vec3(0.10, 0.32, 0.30);
-        float n = sin(vW.x * 0.22 + uTime * 0.7) * sin(vW.z * 0.18 - uTime * 0.55);
-        vec3 col = mix(deep, shallow, 0.42 + n * 0.18 + vWave * 1.6);
-        vec3 dusk = vec3(0.78, 0.40, 0.24);
-        col = mix(col, dusk, fres * 0.46);
-        float spark = pow(max(sin(vW.x * 1.1 + uTime * 1.3) * sin(vW.z * 0.9 - uTime), 0.0), 10.0);
-        col += vec3(1.0, 0.78, 0.5) * spark * 0.22;
-        gl_FragColor = vec4(col, 0.84 + fres * 0.1);
+        float dx = cos(vW.x * 0.055 + uTime * 0.55) * 0.03 + cos(vW.x * 0.18 - vW.z * 0.12 + uTime * 0.9) * 0.02;
+        float dz = cos(vW.z * 0.09 - uTime * 0.8) * 0.028 + cos(vW.z * 0.22 + vW.x * 0.1 - uTime) * 0.018;
+        vec3 nrm = normalize(vec3(-dx * 14.0, 1.0, -dz * 14.0));
+        float fres = pow(1.0 - max(dot(view, nrm), 0.0), 3.0);
+        float crest = smoothstep(-0.15, 0.45, vWave);
+        vec3 deep = vec3(0.015, 0.07, 0.08);
+        vec3 shallow = vec3(0.12, 0.34, 0.32);
+        vec3 col = mix(deep, shallow, crest);
+        float ripple = sin(vW.x * 1.6 + uTime * 1.4) * sin(vW.z * 1.3 - uTime * 1.1);
+        col += vec3(0.08, 0.12, 0.11) * ripple;
+        vec3 dusk = vec3(0.85, 0.42, 0.22);
+        col = mix(col, dusk, fres * 0.35 + 0.08);
+        vec3 lightDir = normalize(vec3(-0.35, 0.45, 0.55));
+        float spec = pow(max(dot(reflect(-lightDir, nrm), view), 0.0), 28.0);
+        col += vec3(1.0, 0.82, 0.55) * spec * 1.1;
+        float foam = smoothstep(0.28, 0.55, vWave);
+        col = mix(col, vec3(0.78, 0.82, 0.78), foam * 0.45);
+        gl_FragColor = vec4(col, 0.93);
       }`,
   })
 );
@@ -368,20 +463,58 @@ rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
 const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: "#d5e0de", transparent: true, opacity: 0.28 }));
 scene.add(rain);
 
-function person(cloth, skin) {
+function person(cloth, skin, hair = "#1a1412") {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.62, 4, 8), new THREE.MeshStandardMaterial({ color: cloth, roughness: 0.62 }));
-  body.position.y = 0.82;
-  body.castShadow = true;
-  g.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), new THREE.MeshStandardMaterial({ color: skin, roughness: 0.55 }));
-  head.position.y = 1.4;
-  head.castShadow = true;
-  g.add(head);
+  const clothMat = new THREE.MeshStandardMaterial({ color: cloth, roughness: 0.42, metalness: 0.08 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.5 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: hair, roughness: 0.8 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: "#2a2826", roughness: 0.62 });
+  const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.scale.set(sx, sy, sz);
+    m.castShadow = true;
+    g.add(m);
+    return m;
+  };
+  const legL = add(new THREE.CapsuleGeometry(0.065, 0.5, 4, 8), darkMat, -0.08, 0.42, 0);
+  const legR = add(new THREE.CapsuleGeometry(0.065, 0.5, 4, 8), darkMat, 0.08, 0.42, 0);
+  add(new THREE.BoxGeometry(0.12, 0.08, 0.28), darkMat, -0.08, 0.05, 0.06);
+  add(new THREE.BoxGeometry(0.12, 0.08, 0.28), darkMat, 0.08, 0.05, 0.06);
+  add(new THREE.CylinderGeometry(0.2, 0.26, 0.72, 12), clothMat, 0, 0.86, 0);
+  add(new THREE.SphereGeometry(0.2, 12, 10), clothMat, 0, 1.2, 0, 1.05, 0.7, 0.78);
+  add(new THREE.CylinderGeometry(0.13, 0.16, 0.16, 12), clothMat, 0, 1.34, 0);
+  const armL = add(new THREE.CapsuleGeometry(0.048, 0.36, 4, 8), clothMat, -0.24, 1.02, 0.02);
+  const armR = add(new THREE.CapsuleGeometry(0.048, 0.36, 4, 8), clothMat, 0.24, 1.02, 0.02);
+  armL.rotation.z = 0.22;
+  armR.rotation.z = -0.22;
+  add(new THREE.SphereGeometry(0.04, 8, 8), skinMat, -0.28, 0.8, 0.04);
+  add(new THREE.SphereGeometry(0.04, 8, 8), skinMat, 0.28, 0.8, 0.04);
+  add(new THREE.CylinderGeometry(0.04, 0.045, 0.08, 8), skinMat, 0, 1.42, 0.01);
+  add(new THREE.SphereGeometry(0.12, 18, 14), skinMat, 0, 1.55, 0.02, 0.88, 1.0, 0.9);
+  add(new THREE.SphereGeometry(0.02, 8, 8), darkMat, -0.04, 1.56, 0.11);
+  add(new THREE.SphereGeometry(0.02, 8, 8), darkMat, 0.04, 1.56, 0.11);
+  add(new THREE.SphereGeometry(0.022, 8, 8), skinMat, 0, 1.52, 0.125, 0.7, 0.8, 1.1);
+  add(new THREE.CylinderGeometry(0.15, 0.16, 0.08, 14), hairMat, 0, 1.66, 0);
+  add(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 16), hairMat, 0, 1.62, 0.02);
+  add(new THREE.BoxGeometry(0.22, 0.03, 0.08), hairMat, 0, 1.62, 0.14);
+  g.userData.limbs = { legL, legR, armL, armR };
+  g.userData.phase = Math.random() * 6;
   return g;
 }
 
-const survivor = person("#cbb89a", "#e0c8b4");
+function walkFigure(fig, moving, dt) {
+  const limbs = fig.userData.limbs;
+  if (!limbs) return;
+  fig.userData.phase += dt * (moving ? 9 : 2);
+  const s = Math.sin(fig.userData.phase) * (moving ? 0.55 : 0.04);
+  limbs.legL.rotation.x = s;
+  limbs.legR.rotation.x = -s;
+  limbs.armL.rotation.x = -s * 0.7;
+  limbs.armR.rotation.x = s * 0.7;
+}
+
+const survivor = person("#8d7a62", "#d7bba6", "#2a211c");
 survivor.position.set(apt.x, 0.1, apt.z);
 scene.add(survivor);
 const survLight = new THREE.PointLight("#ffd7a0", 1.4, 5, 2);
@@ -402,7 +535,7 @@ creature.position.set(0, 2.2, -34);
 creature.visible = false;
 scene.add(creature);
 
-const playerMesh = person("#243038", "#d7c0ae");
+const playerMesh = person("#c4a15a", "#e0c4ae", "#241c16");
 const lampHand = new THREE.SpotLight("#e7f2ff", 0, 24, 0.4, 0.32, 1.05);
 lampHand.position.set(0.18, 1.28, 0.15);
 playerMesh.add(lampHand);
@@ -724,6 +857,7 @@ function updatePlayer(dt) {
 
   playerMesh.position.set(player.x, player.y, player.z);
   playerMesh.rotation.y = player.yaw;
+  walkFigure(playerMesh, len > 0.05, dt);
   lampHand.intensity = flash && battery > 0 ? 10 : 0;
   if (flash && battery > 0) battery -= dt / 100;
   if (battery <= 0) flash = false;
@@ -770,6 +904,7 @@ function updateSurvivor(dt) {
   const g = groundHeight(survivor.position.x, survivor.position.z);
   survivor.position.y += (g - survivor.position.y) * Math.min(1, dt * 8);
   if (d > 0.01) survivor.rotation.y = Math.atan2(dx, dz);
+  walkFigure(survivor, following && d > 1.7, dt);
 }
 
 function updateCreature(dt, t) {
@@ -894,12 +1029,12 @@ function frame(now) {
     if (market <= 0) finish("开市结束", "水回到三楼。这一次，你没能在它回来之前上岸。", false);
   } else if (!started) {
     water.position.y = 6.6 + Math.sin(now * 0.00035) * 0.06;
-    camPos.set(Math.sin(now * 0.00008) * 1.4, 11.6, 37);
-    camLook.set(0, 4.4, -4);
+    camPos.set(1.2 + Math.sin(now * 0.00008) * 0.3, 10.6, 36.2);
+    camLook.set(0, 4.8, -8);
     camera.position.copy(camPos);
     camera.lookAt(camLook);
     playerMesh.position.set(0, PIER_Y, 29.2);
-    playerMesh.rotation.y = 0;
+    playerMesh.rotation.y = 2.5;
   }
 
   if (started) updateCamera(dt, runT);
